@@ -6,6 +6,9 @@ test('lands on real terrain, walks with Havok, resets, and handles touch strokes
     await expect(page.locator('#hint')).toContainText('Landing complete', { timeout: 120000 });
     await page.waitForTimeout(2500);
     const position = () => page.evaluate(() => { const p = (window as any).marsDebug.capsule.position; return { x: p.x, y: p.y, z: p.z }; });
+    const playingClip = () => page.evaluate(() =>
+        (window as any).marsDebug.scene.animationGroups.find((group: { isPlaying: boolean }) => group.isPlaying)?.name);
+    expect(await playingClip()).toBe('idleAction');
     const start = await position();
     const ground = await page.evaluate(() => { const d = (window as any).marsDebug; return { y: d.groundAt(d.capsule.position.x, d.capsule.position.z)?.pickedPoint?.y, colliders: d.colliderCount }; });
     expect(ground.colliders).toBeGreaterThan(0);
@@ -15,6 +18,7 @@ test('lands on real terrain, walks with Havok, resets, and handles touch strokes
         (window as any).marsDebug.scene.getTransformNodeByName('character-visual').rotation.y as number);
     const landingYaw = await facingYaw();
     await page.keyboard.down('ArrowUp');
+    await expect.poll(playingClip).toBe('walkAction');
     await page.waitForTimeout(1600);
     await page.keyboard.up('ArrowUp');
     expect(Math.cos(await facingYaw() - landingYaw)).toBeGreaterThan(.99);
@@ -42,6 +46,7 @@ test('lands on real terrain, walks with Havok, resets, and handles touch strokes
     expect(walking.x).toBeCloseTo(0.6);
     expect(walking.z).toBeCloseTo(0.8);
     await expect.poll(async () => (await movement()).running).toBe(true);
+    await expect.poll(playingClip).toBe('runAction');
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(await movement()).toEqual({ x: 0, z: 0, running: false });
     await page.keyboard.down('w');

@@ -1,6 +1,6 @@
 # Mars Walker
 
-Walk the animated character from my 'Walk Around Collecting' game, across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
+Walk Ybot2, the character in this experiment branch, across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
 
 ## Run
 
@@ -37,7 +37,7 @@ This is a finite scanned terrain patch, not the whole planet. Tile downloads, co
 - `src/main.ts`: scene, terrain streaming, Havok collision lifecycle, character, animation and follow camera.
 - `src/input.ts`: keyboard, swipe-and-hold movement and two-finger camera gestures.
 - `src/style.css`: responsive overlay and full-screen canvas.
-- `public/assets/tinManA2c.glb`: copied character model, automatically included in production builds.
+- `public/assets/Ybot2.glb`: playable character model, automatically included in production builds.
 - `vite.config.ts`: relative deployment base and Havok WebAssembly handling.
 
 ## Check and build
@@ -61,7 +61,8 @@ Deploy the complete generated `dist/` directory. The model and Havok WebAssembly
 
 ## Sources
 
-- Character: copied from the local `walk-around-collecting-game-v2` project; retain the original model's applicable attribution and redistribution terms.
+- This branch uses the supplied Ybot2 model with its embedded idle, walk and run animations.
+- Original character (tinManA2c.glb): copied from the local `walk-around-collecting-game-v2` project; retain the original model's applicable attribution and redistribution terms.
 - Terrain: NASA-AMMOS [3DTilesSampleData](https://github.com/NASA-AMMOS/3DTilesSampleData), Dingo Gap / Mars Science Laboratory data. The tileset URL follows the existing local `3Dtiles` demo.
 - Libraries: Babylon.js, Havok and 3DTilesRendererJS; their respective licenses apply.
 

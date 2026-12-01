@@ -114,7 +114,7 @@ async function start() {
     let terrainError = false;
     tiles.addEventListener('load-error', ({ error }) => { console.error('Terrain load failed', error); terrainError = true; status.textContent = 'Terrain failed to load — check internet and reload'; });
     status.textContent = 'Loading character and Mars terrain…';
-    const loaded = await SceneLoader.ImportMeshAsync('', `${import.meta.env.BASE_URL}assets/`, 'tinManA2c.glb', scene);
+    const loaded = await SceneLoader.ImportMeshAsync('', `${import.meta.env.BASE_URL}assets/`, 'Ybot2.glb', scene);
     const visual = new TransformNode('character-visual', scene);
     // Parent the complete GLB root to preserve its handedness conversion and skeleton.
     for (const mesh of loaded.meshes)
@@ -220,7 +220,7 @@ async function start() {
             // The imported character faces +Z at zero yaw.
             if (moving)
                 visual.rotation.y = Math.atan2(direction.x, direction.z);
-            play(moving ? (movement.running ? 'jogAction' : 'walkAction') : 'idleAction');
+            play(moving ? (movement.running ? 'runAction' : 'walkAction') : 'idleAction');
             if (capsule.position.y < surface.pickedPoint!.y - 2)
                 reset();
         }
