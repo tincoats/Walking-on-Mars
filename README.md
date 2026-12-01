@@ -1,6 +1,6 @@
 # Mars Walker
 
-Walk the animated character from Walk Around Collecting across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
+Walk the animated character from my 'Walk Around Collecting' game, across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
 
 ## Run
 
