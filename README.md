@@ -1,0 +1,68 @@
+# Mars Walker
+
+Walk the animated character from Walk Around Collecting across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
+
+## Run
+
+Use Node.js 22.12 or newer (Node 26 is suitable). From this folder:
+
+```powershell
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. Internet access is required for the NASA terrain. Wait for the landing-complete message before moving. Stop Vite with Ctrl+C.
+
+## Controls
+
+- W / Up arrow: forward, relative to the camera.
+- S / Down arrow: backward, relative to the camera.
+- A / Left arrow and D / Right arrow: move sideways.
+- Hold Shift: run.
+- Mouse drag: orbit the camera; wheel: zoom.
+- R or Return to landing: reset to the landing point.
+- Touch: stroke at least 22 CSS pixels in any direction to walk. The character follows the angle from where your finger first touched. Keep holding for one second to run, or lift to stop.
+- Two fingers: drag to orbit, pinch to zoom. Lift both fingers before starting another walking stroke.
+
+Movement stops when the page loses focus or becomes hidden. Touch controls and camera controls are separate so one-finger movement does not also rotate the camera.
+
+## Physics and terrain
+
+Havok uses Mars gravity (3.71 m/s²), a dynamic upright capsule for the character, and static triangle-mesh colliders matching the currently visible terrain tiles. Colliders are replaced as the renderer changes levels of detail and disposed when tiles unload. The character lands only after terrain can be raycast. Movement checks the surface ahead and stops at unloaded terrain edges; the reset control recovers a character after a fall or a terrain detail change.
+
+This is a finite scanned terrain patch, not the whole planet. Tile downloads, collision-mesh creation, and detail changes can cause pauses, especially on mobile devices. There is no jump control. Camera collision avoidance and a full slope/step-aware character controller are not implemented; orbit the camera if terrain obstructs the view.
+
+## Structure
+
+- `src/main.ts`: scene, terrain streaming, Havok collision lifecycle, character, animation and follow camera.
+- `src/input.ts`: keyboard, swipe-and-hold movement and two-finger camera gestures.
+- `src/style.css`: responsive overlay and full-screen canvas.
+- `public/assets/tinManA2c.glb`: copied character model, automatically included in production builds.
+- `vite.config.ts`: relative deployment base and Havok WebAssembly handling.
+
+## Check and build
+
+Install Playwright's test browser once before running the browser test:
+
+```powershell
+npx playwright install chromium --only-shell
+```
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run preview
+```
+
+The browser test checks a landing on live NASA terrain, Havok-supported standing and walking, reset, cardinal and diagonal touch strokes, hold-to-run, release-to-stop, and clearing movement when focus is lost. It requires internet access and may take a few minutes to stream the terrain. Touch events are emulated in Chromium; testing on a physical phone or tablet is still recommended.
+
+Deploy the complete generated `dist/` directory. The model and Havok WebAssembly runtime are included automatically; NASA terrain remains remote. For a phone/tablet, run the dev server on your computer and open its printed Network URL on a device connected to the same local network. Allow the server through the local firewall if prompted.
+
+## Sources
+
+- Character: copied from the local `walk-around-collecting-game-v2` project; retain the original model's applicable attribution and redistribution terms.
+- Terrain: NASA-AMMOS [3DTilesSampleData](https://github.com/NASA-AMMOS/3DTilesSampleData), Dingo Gap / Mars Science Laboratory data. The tileset URL follows the existing local `3Dtiles` demo.
+- Libraries: Babylon.js, Havok and 3DTilesRendererJS; their respective licenses apply.
+
+The two original projects are not modified by this project.
