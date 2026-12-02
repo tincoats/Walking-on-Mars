@@ -49,3 +49,68 @@ test('lands on real terrain, walks with Havok, resets, and handles touch strokes
     expect(await page.evaluate(() => (window as any).marsDebug.input.keys.size)).toBe(0);
     expect(errors).toEqual([]);
 });
+
+test('collects the three Mars coins once and keeps progress on return to landing', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#hint')).toContainText('Landing complete', { timeout: 120000 });
+    const counter = page.locator('#coin-count');
+    await expect(counter).toHaveText('Coins: 0 / 3');
+    // At landing, terrain must block even the top of the hidden coin and leave the distant one in view.
+    const startingView = () => page.evaluate(() => {
+        const { scene, camera, tiles } = (window as any).marsDebug;
+        const far = scene.getTransformNodeByName('mars-coin-1');
+        const hidden = scene.getTransformNodeByName('mars-coin-2');
+        if (!far?.isEnabled() || !hidden?.isEnabled()) return false;
+        const ray = camera.getForwardRay();
+        function blocked(point: typeof far.position) {
+            const delta = point.subtract(camera.position);
+            ray.origin.copyFrom(camera.position);
+            ray.direction.copyFrom(delta.normalizeToNew());
+            ray.length = delta.length() - 0.01;
+            return scene.pickWithRay(ray, (mesh: typeof far) => mesh.isEnabled() && mesh.isDescendantOf(tiles.group))?.hit;
+        }
+        const centre = far.position.clone();
+        centre.y += 0.8;
+        const vector = centre.constructor;
+        const transform = scene.getTransformMatrix();
+        const screen = vector.Project(centre, transform.constructor.Identity(), transform, camera.viewport.toGlobal(innerWidth, innerHeight));
+        if (document.elementFromPoint(screen.x, screen.y)?.id !== 'world' || blocked(centre)) return false;
+        return [-0.4, 0, 0.4].every(dx => {
+            const top = hidden.position.clone();
+            top.x += dx;
+            top.y += 1.2;
+            return blocked(top);
+        });
+    });
+    await expect.poll(startingView, { timeout: 20000 }).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(startingView, { timeout: 20000 }).toBe(true);
+
+    // Drive through the ordinary keyboard controls, releasing each key at the target.
+    async function walkTo(key: string, axis: 'x' | 'z', offset: number) {
+        await page.keyboard.down(key);
+        try {
+            await page.waitForFunction(({ axis, offset }) => {
+                const { capsule, spawn } = (window as any).marsDebug;
+                return Math.abs(capsule.position[axis] - spawn[axis] - offset) < 0.3;
+            }, { axis, offset }, { timeout: 20000, polling: 'raf' });
+        } finally {
+            await page.keyboard.up(key);
+        }
+    }
+    await page.keyboard.down('Shift');
+    await walkTo('ArrowUp', 'z', 13);
+    await expect(counter).toHaveText('Coins: 1 / 3');
+    await page.keyboard.press('r');
+    await walkTo('ArrowRight', 'x', -2);
+    await walkTo('ArrowUp', 'z', 22);
+    await expect(counter).toHaveText('Coins: 2 / 3');
+    await page.keyboard.press('r');
+    await walkTo('ArrowUp', 'z', 13);
+    await expect(counter).toHaveText('Coins: 2 / 3');
+    await page.keyboard.press('r');
+    await walkTo('ArrowLeft', 'x', 2);
+    await walkTo('ArrowDown', 'z', -13);
+    await page.keyboard.up('Shift');
+    await expect(counter).toHaveText('All 3 coins collected!');
+});

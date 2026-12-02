@@ -21,6 +21,7 @@ import '@babylonjs/loaders/glTF';
 import HavokPhysics from '@babylonjs/havok';
 import { TilesRenderer } from '3d-tiles-renderer/babylonjs';
 import { Input } from './input';
+import { loadCoins } from './coins';
 const status = document.querySelector<HTMLElement>('#status')!;
 const hint = document.querySelector<HTMLElement>('#hint')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
@@ -42,7 +43,9 @@ async function start() {
     // The scene uses metres and Y points up, so Martian gravity acts along negative Y.
     if (!scene.enablePhysics(new Vector3(0, -3.71, 0), new HavokPlugin(true, await HavokPhysics())))
         throw new Error('Havok physics could not initialise');
-    const camera = new ArcRotateCamera('follow', -Math.PI / 2, 1.05, 7, new Vector3(0, 2, 0), scene);
+    // Face the natural ridge at Dingo Gap so it screens the nearby coin from the landing view.
+    const landingTarget = new Vector3(14, 3, -7);
+    const camera = new ArcRotateCamera('follow', -Math.PI / 2, 1.05, 7, landingTarget.clone(), scene);
     camera.minZ = .1;
     camera.maxZ = 3000;
     camera.lowerRadiusLimit = 3;
@@ -149,6 +152,9 @@ async function start() {
     function groundAt(x: number, z: number) {
         return scene.pickWithRay(new Ray(new Vector3(x, 1000, z), new Vector3(0, -1, 0), 2000), m => terrain.has(m as Mesh) && m.isEnabled());
     }
+    const updateCoins = await loadCoins(scene, document.querySelector<HTMLElement>('#coin-count')!);
+    const groundHeight = (x: number, z: number) => groundAt(x, z)?.pickedPoint?.y;
+
     function teleport(point: Vector3) {
         capsule.position.copyFrom(point);
         body.body.disablePreStep = false;
@@ -170,22 +176,13 @@ async function start() {
         tiles.update();
         syncTerrain();
         if (!landed && terrain.size) {
-            // Prefer the origin, then search the loaded patch for a valid surface.
-            let hit = groundAt(0, 0);
-            if (!hit?.hit) {
-                for (const mesh of terrain) {
-                    const center = mesh.getBoundingInfo().boundingBox.centerWorld;
-                    hit = groundAt(center.x, center.z);
-                    if (hit?.hit)
-                        break;
-                }
-            }
+            const hit = groundAt(landingTarget.x, landingTarget.z);
             if (hit?.pickedPoint) {
                 spawn = hit.pickedPoint.add(new Vector3(0, 1.3, 0));
                 teleport(spawn);
                 landed = true;
                 visual.setEnabled(true);
-                hint.textContent = 'Landing complete. Walk gently across the terrain; R returns you here.';
+                hint.textContent = 'Landing complete. Explore the terrain and walk through the three spinning coins.';
                 play('idleAction');
             }
         }
@@ -193,6 +190,7 @@ async function start() {
             body.body.setLinearVelocity(Vector3.Zero());
             return;
         }
+        if (spawn) updateCoins(spawn, capsule.position, groundHeight);
         const movement = input.movement();
         // Project the camera view onto the ground so an upward stroke walks away from the camera at any orbit angle.
         const forward = camera.target.subtract(camera.position);

@@ -3,8 +3,8 @@
 <body><canvas id="world" aria-label="Interactive Mars surface"></canvas>
 <header><span class="eyebrow">SURFACE EXPEDITION / 01</span><h1>MARS<span>WALKER</span></h1><p>Dingo Gap · Gale Crater</p></header>
 <!-- The scene writes loading progress and the number of visible terrain tiles into the status element. -->
-<aside id="telemetry"><span class="dot"></span><span id="status" role="status">Preparing expedition…</span><small>GRAVITY 3.71 m/s² · NASA TERRAIN</small></aside>
-<section id="help"><h2>Explore the red planet</h2><p><b>WASD / arrows</b> move · <b>Shift</b> run<br><b>Mouse drag</b> orbit · <b>Wheel</b> zoom · <b>R</b> return</p><p class="touch-help"><b>One finger:</b> stroke in any direction to walk. Hold for one second to run. Lift to stop.<br><b>Two fingers:</b> drag to orbit; pinch to zoom.</p><p id="hint">Loading the real Martian surface before landing…</p></section>
+<aside id="telemetry"><span class="dot"></span><span id="status" role="status">Preparing expedition…</span><div id="coin-count" role="status"></div><small>GRAVITY 3.71 m/s² · NASA TERRAIN</small></aside>
+<section id="help"><h2>Explore the red planet</h2><p><b>WASD / arrows</b> move · <b>Shift</b> run<br><b>Mouse drag</b> orbit · <b>Wheel</b> zoom · <b>R</b> return</p><p class="touch-help"><b>One finger:</b> stroke in any direction to walk. Hold for one second to run. Lift to stop.<br><b>Two fingers:</b> drag to orbit; pinch to zoom.</p><p>Coin model: <a href="https://sketchfab.com/3d-models/stylized-coin-8cd6f95c44994ed5944a42892d0ffc10">Stylized Coin by BarracudaByte</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p><p id="hint">Loading the real Martian surface before landing…</p></section>
 <!-- main.ts connects these buttons to the landing reset and the controls panel. -->
 <nav><button id="reset">↺ Return to landing</button><button id="instructions" aria-expanded="true" aria-controls="help">Hide controls</button></nav>
 <footer>NASA / JPL-Caltech terrain · Character from Walk Around Collecting</footer>
