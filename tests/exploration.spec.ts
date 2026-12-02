@@ -49,3 +49,34 @@ test('lands on real terrain, walks with Havok, resets, and handles touch strokes
     expect(await page.evaluate(() => (window as any).marsDebug.input.keys.size)).toBe(0);
     expect(errors).toEqual([]);
 });
+
+test('collects the three Mars coins once and keeps progress on return to landing', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#hint')).toContainText('Landing complete', { timeout: 120000 });
+    const counter = page.locator('#coin-count');
+    await expect(counter).toHaveText('Coins: 0 / 3');
+    const targets = [[0, 3], [-3, 3], [-3, 7]];
+
+    // Drive through the ordinary keyboard controls, releasing each key at the target.
+    async function walkTo(key: string, axis: 'x' | 'z', offset: number) {
+        await page.keyboard.down(key);
+        try {
+            await page.waitForFunction(({ axis, offset }) => {
+                const { capsule, spawn } = (window as any).marsDebug;
+                return Math.abs(capsule.position[axis] - spawn[axis] - offset) < 0.3;
+            }, { axis, offset }, { timeout: 20000, polling: 'raf' });
+        } finally {
+            await page.keyboard.up(key);
+        }
+    }
+    await walkTo('ArrowUp', 'z', targets[0][1]);
+    await expect(counter).toHaveText('Coins: 1 / 3');
+    await page.keyboard.press('r');
+    await expect(counter).toHaveText('Coins: 1 / 3');
+    await walkTo('ArrowUp', 'z', targets[0][1]);
+    await expect(counter).toHaveText('Coins: 1 / 3');
+    await walkTo('ArrowRight', 'x', targets[1][0]);
+    await expect(counter).toHaveText('Coins: 2 / 3');
+    await walkTo('ArrowUp', 'z', targets[2][1]);
+    await expect(counter).toHaveText('All 3 coins collected!');
+});

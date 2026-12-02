@@ -21,6 +21,7 @@ import '@babylonjs/loaders/glTF';
 import HavokPhysics from '@babylonjs/havok';
 import { TilesRenderer } from '3d-tiles-renderer/babylonjs';
 import { Input } from './input';
+import { loadCoins } from './coins';
 const status = document.querySelector<HTMLElement>('#status')!;
 const hint = document.querySelector<HTMLElement>('#hint')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
@@ -149,6 +150,9 @@ async function start() {
     function groundAt(x: number, z: number) {
         return scene.pickWithRay(new Ray(new Vector3(x, 1000, z), new Vector3(0, -1, 0), 2000), m => terrain.has(m as Mesh) && m.isEnabled());
     }
+    const updateCoins = await loadCoins(scene, document.querySelector<HTMLElement>('#coin-count')!);
+    const groundHeight = (x: number, z: number) => groundAt(x, z)?.pickedPoint?.y;
+
     function teleport(point: Vector3) {
         capsule.position.copyFrom(point);
         body.body.disablePreStep = false;
@@ -185,7 +189,7 @@ async function start() {
                 teleport(spawn);
                 landed = true;
                 visual.setEnabled(true);
-                hint.textContent = 'Landing complete. Walk gently across the terrain; R returns you here.';
+                hint.textContent = 'Landing complete. Follow the three spinning coins. Walk through each one to collect it.';
                 play('idleAction');
             }
         }
@@ -193,6 +197,7 @@ async function start() {
             body.body.setLinearVelocity(Vector3.Zero());
             return;
         }
+        if (spawn) updateCoins(spawn, capsule.position, groundHeight);
         const movement = input.movement();
         // Project the camera view onto the ground so an upward stroke walks away from the camera at any orbit angle.
         const forward = camera.target.subtract(camera.position);

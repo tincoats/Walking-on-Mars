@@ -13,6 +13,8 @@ npm run dev
 
 Open the URL printed by Vite. Internet access is required for the NASA terrain. Wait for the landing-complete message before moving. Stop Vite with Ctrl+C.
 
+Collect the three spinning coins near the landing site by walking or running through them. Returning to landing keeps your score. Reload the page to play again.
+
 ## Controls
 
 - W / Up arrow: forward, relative to the camera.
@@ -62,6 +64,7 @@ Deploy the complete generated `dist/` directory. The model and Havok WebAssembly
 ## Sources
 
 - Character: copied from the local `walk-around-collecting-game-v2` project; retain the original model's applicable attribution and redistribution terms.
+- Coin: [Stylized Coin by BarracudaByte](https://sketchfab.com/3d-models/stylized-coin-8cd6f95c44994ed5944a42892d0ffc10), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original GLB is copied from Walk Around Collecting.
 - Terrain: NASA-AMMOS [3DTilesSampleData](https://github.com/NASA-AMMOS/3DTilesSampleData), Dingo Gap / Mars Science Laboratory data. The tileset URL follows the existing local `3Dtiles` demo.
 - Libraries: Babylon.js, Havok and 3DTilesRendererJS; their respective licenses apply.
 
