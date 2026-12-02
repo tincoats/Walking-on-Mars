@@ -13,7 +13,7 @@ npm run dev
 
 Open the URL printed by Vite. Internet access is required for the NASA terrain. Wait for the landing-complete message before moving. Stop Vite with Ctrl+C.
 
-Collect the three spinning coins near the landing site by walking or running through them. Returning to landing keeps your score. Reload the page to play again.
+Search ahead, beyond the ridge, and behind the landing site for three spinning coins. Collect them by walking or running through them. Returning to landing keeps your score. Reload the page to play again.
 
 ## Controls
 

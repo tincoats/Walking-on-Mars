@@ -3,8 +3,8 @@ import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
-// Metres from the landing point. The first coin is straight ahead of the tin man.
-const offsets = [[0, 3], [-3, 3], [-3, 7]] as const;
+// Metres from landing: the distant marker, the hollow beyond the ridge, and the return route.
+const offsets = [[-2, 22], [0, 13], [2, -13]] as const;
 
 export async function loadCoins(scene: Scene, counter: HTMLElement) {
     const container = await SceneLoader.LoadAssetContainerAsync(
@@ -46,7 +46,8 @@ export async function loadCoins(scene: Scene, counter: HTMLElement) {
             if (checkGround) {
                 const y = groundHeight(coin.position.x, coin.position.z);
                 coin.setEnabled(y !== undefined);
-                if (y !== undefined) coin.position.y = y;
+                // The model begins 0.4 m above its origin. Leave a 0.1 m gap above the ground.
+                if (y !== undefined) coin.position.y = y - 0.3;
             }
             if (!coin.isEnabled()) continue;
             coin.rotation.y += scene.getEngine().getDeltaTime() * 0.0014;

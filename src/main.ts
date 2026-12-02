@@ -43,7 +43,9 @@ async function start() {
     // The scene uses metres and Y points up, so Martian gravity acts along negative Y.
     if (!scene.enablePhysics(new Vector3(0, -3.71, 0), new HavokPlugin(true, await HavokPhysics())))
         throw new Error('Havok physics could not initialise');
-    const camera = new ArcRotateCamera('follow', -Math.PI / 2, 1.05, 7, new Vector3(0, 2, 0), scene);
+    // Face the natural ridge at Dingo Gap so it screens the nearby coin from the landing view.
+    const landingTarget = new Vector3(14, 3, -7);
+    const camera = new ArcRotateCamera('follow', -Math.PI / 2, 1.05, 7, landingTarget.clone(), scene);
     camera.minZ = .1;
     camera.maxZ = 3000;
     camera.lowerRadiusLimit = 3;
@@ -174,22 +176,13 @@ async function start() {
         tiles.update();
         syncTerrain();
         if (!landed && terrain.size) {
-            // Prefer the origin, then search the loaded patch for a valid surface.
-            let hit = groundAt(0, 0);
-            if (!hit?.hit) {
-                for (const mesh of terrain) {
-                    const center = mesh.getBoundingInfo().boundingBox.centerWorld;
-                    hit = groundAt(center.x, center.z);
-                    if (hit?.hit)
-                        break;
-                }
-            }
+            const hit = groundAt(landingTarget.x, landingTarget.z);
             if (hit?.pickedPoint) {
                 spawn = hit.pickedPoint.add(new Vector3(0, 1.3, 0));
                 teleport(spawn);
                 landed = true;
                 visual.setEnabled(true);
-                hint.textContent = 'Landing complete. Follow the three spinning coins. Walk through each one to collect it.';
+                hint.textContent = 'Landing complete. Explore the terrain and walk through the three spinning coins.';
                 play('idleAction');
             }
         }
