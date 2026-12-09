@@ -115,8 +115,8 @@ test('collects the three Mars coins once and keeps progress on return to landing
     await expect(counter).toHaveText('All 3 coins collected!');
     const chooser = page.getByRole('combobox', { name: 'Landscape' });
     await chooser.selectOption('suburbs');
-    await expect(counter).toBeHidden();
-    await expect(page.locator('#hint')).toHaveText('Walk or run to explore.');
+    await expect(counter).toHaveText('Coins: 0 / 3');
+    await expect(page.locator('#hint')).toHaveText('Find the three spinning coins.');
     await chooser.selectOption('mars');
     await expect(page.locator('#hint')).toContainText('Landing complete', { timeout: 120000 });
     await expect(counter).toHaveText('All 3 coins collected!');

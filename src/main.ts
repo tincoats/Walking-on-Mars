@@ -122,11 +122,17 @@ async function start() {
     const counter = document.querySelector<HTMLElement>('#coin-count')!;
     let coins: Awaited<ReturnType<typeof loadCoins>> | undefined;
     let loadingCoins = false;
-    async function prepareMarsCoins() {
-        if (coins || loadingCoins) return;
+    async function prepareCoins() {
+        if (coins) {
+            coins.enter(selected);
+            return;
+        }
+        if (loadingCoins) return;
+        counter.textContent = 'Loading coins...';
         loadingCoins = true;
         try {
             coins = await loadCoins(scene, counter);
+            coins.enter(selected);
         } catch (error) {
             console.error('Coin load failed', error);
             counter.textContent = 'Coins unavailable';
@@ -152,7 +158,6 @@ async function start() {
     document.querySelector('#reset')!.addEventListener('click', reset);
     function enterLandscape(id: LandscapeId) {
         environment?.dispose();
-        coins?.suspend();
         selected = id;
         const destination = destinations[id];
         const mars = id === 'mars';
@@ -176,8 +181,6 @@ async function start() {
         light.intensity = mars ? 1.2 : .85;
         sun.intensity = mars ? 1.6 : .8;
         environment = destination.create(scene);
-        counter.hidden = !mars;
-        document.querySelector<HTMLElement>('#coin-credit')!.hidden = !mars;
         document.querySelector<HTMLElement>('header p')!.textContent = mars ? 'Dingo Gap · Gale Crater' : destination.label;
         document.querySelector<HTMLElement>('#terrain-info')!.textContent = mars ? 'GRAVITY 3.71 m/s² · NASA TERRAIN' : 'GRAVITY 9.81 m/s²';
         document.querySelector<HTMLElement>('#terrain-credit')!.hidden = !mars;
@@ -185,7 +188,7 @@ async function start() {
         document.querySelector<HTMLButtonElement>('#reset')!.textContent = mars ? 'Return to landing' : 'Return to start';
         status.textContent = 'Loading ' + destination.label;
         hint.textContent = mars ? 'Waiting for the Martian surface.' : 'Preparing the landscape.';
-        if (mars) void prepareMarsCoins();
+        void prepareCoins();
     }
     enterLandscape(selected);
     selector.disabled = false;
@@ -209,7 +212,7 @@ async function start() {
                 teleport(spawn);
                 landed = true;
                 visual.setEnabled(true);
-                hint.textContent = selected === 'mars' ? 'Landing complete. Explore the terrain and walk through the three spinning coins.' : 'Walk or run to explore.';
+                hint.textContent = selected === 'mars' ? 'Landing complete. Explore the terrain and walk through the three spinning coins.' : 'Find the three spinning coins.';
                 play('idleAction');
             }
         }
@@ -218,7 +221,7 @@ async function start() {
             body.body.setLinearVelocity(Vector3.Zero());
             return;
         }
-        if (spawn && selected === 'mars') coins?.update(spawn, capsule.position, groundHeight);
+        coins?.update(capsule.position, groundHeight);
         const movement = input.movement();
         // Project the camera view onto the ground so an upward stroke walks away from the camera at any orbit angle.
         const forward = camera.target.subtract(camera.position);

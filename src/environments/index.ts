@@ -17,14 +17,15 @@ export interface Environment {
 interface Destination {
     label: string;
     start: Vector3;
+    coinOffsets: readonly (readonly [number, number])[];
     create(scene: Scene): Environment;
 }
 
 export const destinations = {
-    mars: { label: 'Mars', start: new Vector3(14, 3, -7), create: createMars },
-    city: { label: 'City', start: new Vector3(27, 3, 12), create: scene => createLandscape(scene, 'city') },
-    suburbs: { label: 'Suburbs', start: new Vector3(36, 3, 18), create: scene => createLandscape(scene, 'suburbs') },
-    countryside: { label: 'Countryside', start: new Vector3(0, 3, 0), create: scene => createLandscape(scene, 'countryside') },
+    mars: { label: 'Mars', start: new Vector3(14, 3, -7), coinOffsets: [[-2, 22], [0, 13], [2, -13]], create: createMars },
+    city: { label: 'City', start: new Vector3(27, 3, 12), coinOffsets: [[0, 15], [-18, 15], [0, -12]], create: scene => createLandscape(scene, 'city') },
+    suburbs: { label: 'Suburbs', start: new Vector3(36, 3, 18), coinOffsets: [[0, 18], [24, 18], [0, -18]], create: scene => createLandscape(scene, 'suburbs') },
+    countryside: { label: 'Countryside', start: new Vector3(0, 3, 0), coinOffsets: [[0, 9], [-8, 22], [20, -23]], create: scene => createLandscape(scene, 'countryside') },
 } satisfies Record<string, Destination>;
 
 export type LandscapeId = keyof typeof destinations;

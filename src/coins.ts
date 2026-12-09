@@ -3,41 +3,43 @@ import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
-// Metres from landing: the distant marker, the hollow beyond the ridge, and the return route.
-const offsets = [[-2, 22], [0, 13], [2, -13]] as const;
+import { destinations, type LandscapeId } from './environments';
 
 export async function loadCoins(scene: Scene, counter: HTMLElement) {
     const container = await SceneLoader.LoadAssetContainerAsync(
         `${import.meta.env.BASE_URL}assets/`, 'stylized_coin.glb', scene);
-    const remaining = new Set<TransformNode>();
-    for (const [i] of offsets.entries()) {
-        const coin = new TransformNode(`mars-coin-${i + 1}`, scene);
-        const copy = container.instantiateModelsToScene();
-        for (const root of copy.rootNodes) root.parent = coin;
-        coin.setEnabled(false);
-        remaining.add(coin);
-    }
-
-    const total = remaining.size;
+    // Keep the uncollected instances for each visited landscape so returning restores the hunt.
+    const hunts = new Map<LandscapeId, Set<TransformNode>>();
+    let remaining = new Set<TransformNode>();
+    let total = 0;
+    let nextGroundCheck = 0;
     function updateCounter() {
         counter.textContent = remaining.size
             ? `Coins: ${total - remaining.size} / ${total}`
             : `All ${total} coins collected!`;
     }
-    updateCounter();
-
-    let placed = false;
-    let nextGroundCheck = 0;
-    function update(landing: Vector3, player: Vector3, groundHeight: (x: number, z: number) => number | undefined) {
-        if (!placed) {
-            let i = 0;
-            for (const coin of remaining) {
-                const [dx, dz] = offsets[i++];
-                coin.position.set(landing.x + dx, 0, landing.z + dz);
+    function enter(id: LandscapeId) {
+        for (const coin of remaining) coin.setEnabled(false);
+        const { start, coinOffsets } = destinations[id];
+        let hunt = hunts.get(id);
+        if (!hunt) {
+            hunt = new Set();
+            for (const [i, [dx, dz]] of coinOffsets.entries()) {
+                const coin = new TransformNode(`${id}-coin-${i + 1}`, scene);
+                coin.position.set(start.x + dx, 0, start.z + dz);
+                const copy = container.instantiateModelsToScene();
+                for (const root of copy.rootNodes) root.parent = coin;
+                coin.setEnabled(false);
+                hunt.add(coin);
             }
-            placed = true;
+            hunts.set(id, hunt);
         }
-
+        remaining = hunt;
+        total = coinOffsets.length;
+        nextGroundCheck = 0;
+        updateCounter();
+    }
+    function update(player: Vector3, groundHeight: (x: number, z: number) => number | undefined) {
         // Recheck heights as terrain detail changes. Keep coins hidden where tiles are missing.
         const now = performance.now();
         const checkGround = now >= nextGroundCheck;
@@ -60,11 +62,5 @@ export async function loadCoins(scene: Scene, counter: HTMLElement) {
             }
         }
     }
-    return {
-        update,
-        suspend() {
-            for (const coin of remaining) coin.setEnabled(false);
-            nextGroundCheck = 0;
-        },
-    };
+    return { enter, update };
 }
