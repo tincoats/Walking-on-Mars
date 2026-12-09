@@ -39,7 +39,7 @@ export class Input {
         document.addEventListener('visibilitychange', () => { if (document.hidden)
             clear(); });
         window.addEventListener('keydown', e => {
-            if (/^(INPUT|TEXTAREA|BUTTON)$/.test((e.target as HTMLElement)?.tagName))
+            if (/^(INPUT|TEXTAREA|BUTTON|SELECT)$/.test((e.target as HTMLElement)?.tagName))
                 return;
             const key = e.key.toLowerCase();
             if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'r'].includes(key))

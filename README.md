@@ -15,6 +15,14 @@ Open the URL printed by Vite. Internet access is required for the NASA terrain. 
 
 Search ahead, beyond the ridge, and behind the landing site for three spinning coins. Collect them by walking or running through them. Returning to landing keeps your score. Reload the page to play again.
 
+## Landscapes
+
+Choose Mars, City, Suburbs, or Countryside from the Landscape menu. The tin man starts in the selected landscape with the same camera, keyboard and touch controls. Return to start brings him back to that landscape's starting point. The Mars coin count is kept when switching landscapes during a visit and resets on reload.
+
+The three Earth landscapes use locally generated terrain with a repeatable layout (seed 42) and Earth gravity. City blocks are 18 metres apart centre to centre with 11-metre buildings. Suburban plots are 24 metres apart with 12-by-10-metre houses. The 1.8-metre character can walk between them. Only Mars loads NASA tiles and the coin model. A landscape can be opened directly, for example with `?landscape=city`.
+
+The destination registry in `src/environments/index.ts` defines each label, starting point and factory. Each environment supplies walkable ground, its colliders and a cleanup function. Edit the generated landscapes in `src/environments/landscape.ts` and the streamed Mars terrain in `src/environments/mars.ts`. The procedural layouts are adapted from the landscape-mesh-generation-code project under the [source licence](public/assets/LANDSCAPE_SOURCE_LICENSE.txt).
+
 ## Controls
 
 - W / Up arrow: forward, relative to the camera.

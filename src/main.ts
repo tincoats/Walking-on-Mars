@@ -19,7 +19,7 @@ import '@babylonjs/core/Physics/v2/physicsEngineComponent';
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
 import '@babylonjs/loaders/glTF';
 import HavokPhysics from '@babylonjs/havok';
-import { TilesRenderer } from '3d-tiles-renderer/babylonjs';
+import { destinations, type Environment, type LandscapeId } from './environments';
 import { Input } from './input';
 import { loadCoins } from './coins';
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -39,13 +39,17 @@ async function start() {
     engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2));
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    scene.clearColor = new Color4(0.34, 0.22, 0.16, 1);
-    // The scene uses metres and Y points up, so Martian gravity acts along negative Y.
+    // The world uses metres and Y points up. Each destination sets its own gravity.
     if (!scene.enablePhysics(new Vector3(0, -3.71, 0), new HavokPlugin(true, await HavokPhysics())))
         throw new Error('Havok physics could not initialise');
-    // Face the natural ridge at Dingo Gap so it screens the nearby coin from the landing view.
-    const landingTarget = new Vector3(14, 3, -7);
-    const camera = new ArcRotateCamera('follow', -Math.PI / 2, 1.05, 7, landingTarget.clone(), scene);
+    const selector = document.querySelector<HTMLSelectElement>('#landscape')!;
+    for (const [id, destination] of Object.entries(destinations)) {
+        selector.add(new Option(destination.label, id));
+    }
+    const requested = new URLSearchParams(location.search).get('landscape');
+    let selected: LandscapeId = requested && Object.hasOwn(destinations, requested) ? requested as LandscapeId : 'mars';
+    selector.value = selected;
+    const camera = new ArcRotateCamera('follow', -Math.PI / 2, 1.05, 7, destinations[selected].start.clone(), scene);
     camera.minZ = .1;
     camera.maxZ = 3000;
     camera.lowerRadiusLimit = 3;
@@ -78,45 +82,7 @@ async function start() {
     light.groundColor = new Color3(.32, .2, .13);
     const sun = new DirectionalLight('sun', new Vector3(-.4, -1, .3), scene);
     sun.intensity = 1.6;
-    // This NASA tileset describes the Dingo Gap surface. The renderer streams more detailed tiles as the camera approaches.
-    const url = 'https://raw.githubusercontent.com/NASA-AMMOS/3DTilesSampleData/master/msl-dingo-gap/0528_0260184_to_s64o256_colorize/0528_0260184_to_s64o256_colorize/0528_0260184_to_s64o256_colorize_tileset.json';
-    const tiles = new TilesRenderer(url, scene);
-    tiles.group.rotation.x = Math.PI / 2;
-    tiles.errorTarget = 4;
-    const colliders = new Map<Mesh, PhysicsAggregate>();
-    const terrain = new Set<Mesh>();
-    // Keep collision geometry exactly in step with the visible terrain LOD.
-    function syncTerrain() {
-        const visible = new Set<Mesh>();
-        for (const mesh of tiles.group.getChildMeshes()) {
-            if (!(mesh instanceof Mesh) || !mesh.isEnabled() || mesh.getTotalVertices() === 0)
-                continue;
-            visible.add(mesh);
-            terrain.add(mesh);
-            mesh.isPickable = true;
-            if (!colliders.has(mesh)) {
-                mesh.computeWorldMatrix(true);
-                const aggregate = new PhysicsAggregate(mesh, PhysicsShapeType.MESH, { mass: 0, friction: .9, restitution: 0 }, scene);
-                colliders.set(mesh, aggregate);
-            }
-        }
-        for (const [mesh, aggregate] of colliders)
-            if (!visible.has(mesh) || mesh.isDisposed()) {
-                aggregate.dispose();
-                colliders.delete(mesh);
-                terrain.delete(mesh);
-            }
-    }
-    tiles.addEventListener('dispose-model', ({ scene: root }) => { for (const mesh of root.getChildMeshes()) {
-        if (mesh instanceof Mesh) {
-            colliders.get(mesh)?.dispose();
-            colliders.delete(mesh);
-            terrain.delete(mesh);
-        }
-    } });
-    let terrainError = false;
-    tiles.addEventListener('load-error', ({ error }) => { console.error('Terrain load failed', error); terrainError = true; status.textContent = 'Terrain failed to load — check internet and reload'; });
-    status.textContent = 'Loading character and Mars terrain…';
+    status.textContent = 'Loading character…';
     const loaded = await SceneLoader.ImportMeshAsync('', `${import.meta.env.BASE_URL}assets/`, 'tinManA2c.glb', scene);
     const visual = new TransformNode('character-visual', scene);
     // Parent the complete GLB root to preserve its handedness conversion and skeleton.
@@ -149,10 +115,25 @@ async function start() {
     function play(name: string) { const next = animations.get(name); if (next === animation)
         return; animation?.stop(); next?.start(true); animation = next; }
     // Cast a ray straight down at a world X/Z coordinate to find the current terrain surface there.
+    let environment: Environment;
     function groundAt(x: number, z: number) {
-        return scene.pickWithRay(new Ray(new Vector3(x, 1000, z), new Vector3(0, -1, 0), 2000), m => terrain.has(m as Mesh) && m.isEnabled());
+        return scene.pickWithRay(new Ray(new Vector3(x, 1000, z), new Vector3(0, -1, 0), 2000), m => environment.ground.has(m as Mesh) && m.isEnabled());
     }
-    const updateCoins = await loadCoins(scene, document.querySelector<HTMLElement>('#coin-count')!);
+    const counter = document.querySelector<HTMLElement>('#coin-count')!;
+    let coins: Awaited<ReturnType<typeof loadCoins>> | undefined;
+    let loadingCoins = false;
+    async function prepareMarsCoins() {
+        if (coins || loadingCoins) return;
+        loadingCoins = true;
+        try {
+            coins = await loadCoins(scene, counter);
+        } catch (error) {
+            console.error('Coin load failed', error);
+            counter.textContent = 'Coins unavailable';
+        } finally {
+            loadingCoins = false;
+        }
+    }
     const groundHeight = (x: number, z: number) => groundAt(x, z)?.pickedPoint?.y;
 
     function teleport(point: Vector3) {
@@ -169,28 +150,75 @@ async function start() {
     } }
     const input = new Input(canvas, camera, reset);
     document.querySelector('#reset')!.addEventListener('click', reset);
+    function enterLandscape(id: LandscapeId) {
+        environment?.dispose();
+        coins?.suspend();
+        selected = id;
+        const destination = destinations[id];
+        const mars = id === 'mars';
+        input.clear();
+        stopMouse();
+        landed = false;
+        spawn = null;
+        visual.setEnabled(false);
+        visual.rotation.y = 0;
+        teleport(destination.start.add(new Vector3(0, 500, 0)));
+        camera.setTarget(destination.start.clone());
+        camera.alpha = -Math.PI / 2;
+        // Keep the Mars coin sightlines and look farther along the streets in the generated worlds.
+        camera.beta = mars ? 1.05 : 1.36;
+        camera.radius = 7;
+        camera.inertialAlphaOffset = camera.inertialBetaOffset = camera.inertialRadiusOffset = 0;
+        camera.getViewMatrix(true);
+        scene.getPhysicsEngine()!.setGravity(new Vector3(0, mars ? -3.71 : -9.81, 0));
+        scene.clearColor = mars ? new Color4(.34, .22, .16, 1) : new Color4(.56, .74, .86, 1);
+        light.groundColor = mars ? new Color3(.32, .2, .13) : new Color3(.38, .40, .32);
+        light.intensity = mars ? 1.2 : .85;
+        sun.intensity = mars ? 1.6 : .8;
+        environment = destination.create(scene);
+        counter.hidden = !mars;
+        document.querySelector<HTMLElement>('#coin-credit')!.hidden = !mars;
+        document.querySelector<HTMLElement>('header p')!.textContent = mars ? 'Dingo Gap · Gale Crater' : destination.label;
+        document.querySelector<HTMLElement>('#terrain-info')!.textContent = mars ? 'GRAVITY 3.71 m/s² · NASA TERRAIN' : 'GRAVITY 9.81 m/s²';
+        document.querySelector<HTMLElement>('#terrain-credit')!.hidden = !mars;
+        document.querySelector<HTMLElement>('#help h2')!.textContent = mars ? 'Explore the red planet' : 'Explore the ' + destination.label.toLowerCase();
+        document.querySelector<HTMLButtonElement>('#reset')!.textContent = mars ? 'Return to landing' : 'Return to start';
+        status.textContent = 'Loading ' + destination.label;
+        hint.textContent = mars ? 'Waiting for the Martian surface.' : 'Preparing the landscape.';
+        if (mars) void prepareMarsCoins();
+    }
+    enterLandscape(selected);
+    selector.disabled = false;
+    selector.addEventListener('change', () => {
+        enterLandscape(selector.value as LandscapeId);
+        const url = new URL(location.href);
+        url.searchParams.set('landscape', selected);
+        history.replaceState(null, '', url);
+        canvas.focus({ preventScroll: true });
+    });
     if (import.meta.env.DEV)
-        Object.assign(window, { marsDebug: { scene, capsule, body, tiles, input, camera, groundAt, get landed() { return landed; }, get spawn() { return spawn; }, get colliderCount() { return colliders.size; } } });
+        Object.assign(window, { marsDebug: { scene, capsule, body, input, camera, groundAt, get tiles() { return environment.tiles; }, get landed() { return landed; }, get spawn() { return spawn; }, get colliderCount() { return environment.colliderCount; } } });
     let time = 0;
     scene.onBeforeRenderObservable.add(() => {
-        tiles.update();
-        syncTerrain();
-        if (!landed && terrain.size) {
-            const hit = groundAt(landingTarget.x, landingTarget.z);
+        environment.update?.();
+        if (!landed) {
+            const target = destinations[selected].start;
+            const hit = groundAt(target.x, target.z);
             if (hit?.pickedPoint) {
                 spawn = hit.pickedPoint.add(new Vector3(0, 1.3, 0));
                 teleport(spawn);
                 landed = true;
                 visual.setEnabled(true);
-                hint.textContent = 'Landing complete. Explore the terrain and walk through the three spinning coins.';
+                hint.textContent = selected === 'mars' ? 'Landing complete. Explore the terrain and walk through the three spinning coins.' : 'Walk or run to explore.';
                 play('idleAction');
             }
         }
         if (!landed) {
+            status.textContent = environment.status(false);
             body.body.setLinearVelocity(Vector3.Zero());
             return;
         }
-        if (spawn) updateCoins(spawn, capsule.position, groundHeight);
+        if (spawn && selected === 'mars') coins?.update(spawn, capsule.position, groundHeight);
         const movement = input.movement();
         // Project the camera view onto the ground so an upward stroke walks away from the camera at any orbit angle.
         const forward = camera.target.subtract(camera.position);
@@ -232,8 +260,7 @@ async function start() {
         camera.target.copyFrom(capsule.position).addInPlace(new Vector3(0, .5, 0));
         time += engine.getDeltaTime();
         if (time > 500) {
-            if (!terrainError)
-                status.textContent = `${safe ? 'Exploring' : 'Waiting for terrain'} · ${tiles.visibleTiles.size} tiles`;
+            status.textContent = environment.status(Boolean(safe));
             time = 0;
         }
     });

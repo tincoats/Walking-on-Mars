@@ -28,7 +28,7 @@ export async function loadCoins(scene: Scene, counter: HTMLElement) {
 
     let placed = false;
     let nextGroundCheck = 0;
-    return function updateCoins(landing: Vector3, player: Vector3, groundHeight: (x: number, z: number) => number | undefined) {
+    function update(landing: Vector3, player: Vector3, groundHeight: (x: number, z: number) => number | undefined) {
         if (!placed) {
             let i = 0;
             for (const coin of remaining) {
@@ -59,5 +59,12 @@ export async function loadCoins(scene: Scene, counter: HTMLElement) {
                 updateCounter();
             }
         }
+    }
+    return {
+        update,
+        suspend() {
+            for (const coin of remaining) coin.setEnabled(false);
+            nextGroundCheck = 0;
+        },
     };
 }
