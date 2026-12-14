@@ -44,15 +44,20 @@ This is a finite scanned terrain patch, not the whole planet. Tile downloads, co
 
 ## Structure
 
-- `src/main.ts`: scene, terrain streaming, Havok collision lifecycle, character, animation and follow camera.
+- `src/main.ts`: scene setup, landscape switching, character, animation and follow camera.
+- `src/environments/index.ts`: destination registry, starting points and coin offsets.
+- `src/environments/mars.ts`: streamed NASA 3D Tiles terrain and dynamic Havok mesh colliders.
+- `src/environments/landscape.ts`: procedural city, suburbs and countryside meshes and colliders.
+- `src/coins.ts`: coin asset loading, spinning animation, ground alignment and per-landscape hunt progress.
 - `src/input.ts`: keyboard, swipe-and-hold movement and two-finger camera gestures.
-- `src/style.css`: responsive overlay and full-screen canvas.
-- `public/assets/tinManA2c.glb`: copied character model, automatically included in production builds.
+- `src/style.css`: responsive overlay, landscape selector and full-screen canvas.
+- `public/assets/`: `tinManA2c.glb` character model, `stylized_coin.glb` coin model and source licences, automatically included in production builds.
+- `tests/exploration.spec.ts` and `tests/landscapes.spec.ts`: Playwright browser tests for Mars terrain, procedural landscapes, controls and coin hunts.
 - `vite.config.ts`: relative deployment base and Havok WebAssembly handling.
 
 ## Check and build
 
-Install Playwright's test browser once before running the browser test:
+Install Playwright's test browser once before running the browser tests:
 
 ```powershell
 npx playwright install chromium --only-shell
@@ -65,7 +70,7 @@ npm run build
 npm run preview
 ```
 
-The browser test checks a landing on live NASA terrain, Havok-supported standing and walking, reset, cardinal and diagonal touch strokes, hold-to-run, release-to-stop, and clearing movement when focus is lost. It requires internet access and may take a few minutes to stream the terrain. Touch events are emulated in Chromium; testing on a physical phone or tablet is still recommended.
+The browser tests check landing on live NASA terrain, Havok-supported standing and walking, building collisions across the procedural landscapes, reset, cardinal and diagonal touch strokes, hold-to-run, release-to-stop, clearing movement when focus is lost, and collecting and preserving coin progress across all four landscapes. The Mars suite requires internet access and may take a few minutes to stream the terrain; the Earth landscape tests run offline. Touch events are emulated in Chromium; testing on a physical phone or tablet is still recommended.
 
 Deploy the complete generated `dist/` directory. The model and Havok WebAssembly runtime are included automatically; NASA terrain remains remote. For a phone/tablet, run the dev server on your computer and open its printed Network URL on a device connected to the same local network. Allow the server through the local firewall if prompted.
 
@@ -77,3 +82,7 @@ Deploy the complete generated `dist/` directory. The model and Havok WebAssembly
 - Libraries: Babylon.js, Havok and 3DTilesRendererJS; their respective licenses apply.
 
 The two original projects are not modified by this project.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE) for the full terms and warranty disclaimer.
