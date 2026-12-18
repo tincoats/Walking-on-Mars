@@ -1,3 +1,9 @@
+// ============================================================================
+// MARS WALKER ENTRY POINT (src/main.ts)
+// Coordinates the HTML overlay, Babylon.js engine, Havok WebAssembly physics,
+// animated character capsule, follow camera, coins and swappable environments.
+// ============================================================================
+
 import './style.css';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
@@ -22,6 +28,10 @@ import HavokPhysics from '@babylonjs/havok';
 import { destinations, type Environment, type LandscapeId } from './environments';
 import { Input } from './input';
 import { loadCoins } from './coins';
+
+// === Section 1: HUD Elements & Controls Help Toggle ===
+// Grab the HTML overlay elements layered above the 3D canvas and wire up the
+// "Show/Hide controls" button while keeping its `aria-expanded` state accurate.
 const status = document.querySelector<HTMLElement>('#status')!;
 const hint = document.querySelector<HTMLElement>('#hint')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
@@ -32,16 +42,24 @@ document.querySelector('#instructions')!.addEventListener('click', e => {
     button.textContent = help.hidden ? 'Show controls' : 'Hide controls';
     button.setAttribute('aria-expanded', String(!help.hidden));
 });
-// Build the scene once. The render loop below then updates the terrain, character and camera each frame.
+
+// === Section 2: Engine, Scene & Havok Physics Initialisation ===
+// Build the Babylon engine and scene once; switching landscapes later swaps
+// environment meshes and gravity inside this single persistent scene.
 async function start() {
+    // Large-world rendering improves floating-point precision across large coordinates.
     const engine = new Engine(canvas, true, { useLargeWorldRendering: true });
     // Cap the render resolution at two device pixels per CSS pixel to limit the GPU load on phones.
     engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2));
     const scene = new Scene(engine);
+    // Right-handed coordinates match glTF models and streamed 3D Tiles geometry.
     scene.useRightHandedSystem = true;
-    // The world uses metres and Y points up. Each destination sets its own gravity.
+    // Initialise the Havok WebAssembly physics plugin. Worlds use metres with +Y pointing up.
     if (!scene.enablePhysics(new Vector3(0, -3.71, 0), new HavokPlugin(true, await HavokPhysics())))
         throw new Error('Havok physics could not initialise');
+
+    // === Section 3: Landscape Menu & Orbit Follow Camera ===
+    // Populate the dropdown from the destination registry and support direct URLs like `?landscape=city`.
     const selector = document.querySelector<HTMLSelectElement>('#landscape')!;
     for (const [id, destination] of Object.entries(destinations)) {
         selector.add(new Option(destination.label, id));
@@ -77,6 +95,11 @@ async function start() {
     canvas.addEventListener('pointerup', stopMouse);
     canvas.addEventListener('pointercancel', stopMouse);
     window.addEventListener('blur', stopMouse);
+
+    // === Section 4: Scene Lighting & Character Physics Capsule (tinManA2c.glb) ===
+    // Combine ambient sky/ground bounce light (`HemisphericLight`) with a sun (`DirectionalLight`),
+    // then import the animated glTF character, scale him to 1.8 m tall, and parent him inside an
+    // invisible 1.9 m upright Havok physics capsule.
     const light = new HemisphericLight('sky', new Vector3(0, 1, 0), scene);
     light.intensity = 1.2;
     light.groundColor = new Color3(.32, .2, .13);
@@ -104,8 +127,14 @@ async function start() {
     capsule.position.set(0, 500, 0);
     visual.setEnabled(false);
     const body = new PhysicsAggregate(capsule, PhysicsShapeType.CAPSULE, { mass: 70, friction: .8, restitution: 0 }, scene);
-    // Keep the capsule upright on slopes. Turning the visible character is handled independently below.
+    // Zero rotational inertia locks the capsule upright on rocky slopes so it never topples over;
+    // turning the visible character mesh (`visual.rotation.y`) is handled separately below.
     body.body.setMassProperties({ inertia: Vector3.Zero() });
+
+    // === Section 5: Character Animations, Ground Raycasting & Coin Setup ===
+    // Index the glTF animation clips (`idleAction`, `walkAction`, `jogAction`) by name,
+    // provide a downward raycast helper (`groundAt`) against the active environment's ground
+    // meshes, and lazily load the shared collectible coin system.
     let landed = false;
     let spawn: Vector3 | null = null;
     let animation: AnimationGroup | undefined;
@@ -142,6 +171,9 @@ async function start() {
     }
     const groundHeight = (x: number, z: number) => groundAt(x, z)?.pickedPoint?.y;
 
+    // === Section 6: Safe Physics Teleportation & Spawn Reset ===
+    // Setting `disablePreStep = false` tells Havok to sync the physics rigid body to the
+    // mesh's new transform on the next step, while zeroing velocity stops residual momentum.
     function teleport(point: Vector3) {
         capsule.position.copyFrom(point);
         body.body.disablePreStep = false;
@@ -156,6 +188,11 @@ async function start() {
     } }
     const input = new Input(canvas, camera, reset);
     document.querySelector('#reset')!.addEventListener('click', reset);
+
+    // === Section 7: Switching Landscapes (enterLandscape) & URL Sync ===
+    // Tears down the previous environment, parks the hidden character 500 m above the new
+    // starting point until terrain is ready, switches between Martian (3.71 m/s²) and Earth
+    // (9.81 m/s²) gravity and sky colours, refreshes HUD labels, and activates that world's coins.
     function enterLandscape(id: LandscapeId) {
         environment?.dispose();
         selected = id;
@@ -201,9 +238,16 @@ async function start() {
     });
     if (import.meta.env.DEV)
         Object.assign(window, { marsDebug: { scene, capsule, body, input, camera, groundAt, get tiles() { return environment.tiles; }, get landed() { return landed; }, get spawn() { return spawn; }, get colliderCount() { return environment.colliderCount; } } });
+
+    // === Section 8: Per-Frame Render & Gameplay Loop ===
+    // Runs before every rendered frame to stream/sync terrain, land the character once
+    // ground appears, spin/collect coins, apply camera-relative movement, and track the camera.
     let time = 0;
     scene.onBeforeRenderObservable.add(() => {
+        // Step 8a: Update environment (on Mars, streams 3D Tiles and syncs LOD Havok colliders).
         environment.update?.();
+
+        // Step 8b: Landing check — hold the character stationary until a downward raycast hits ground.
         if (!landed) {
             const target = destinations[selected].start;
             const hit = groundAt(target.x, target.z);
@@ -221,6 +265,7 @@ async function start() {
             body.body.setLinearVelocity(Vector3.Zero());
             return;
         }
+        // Step 8c: Update coin heights, rotation and player pickup distance, then read player input.
         coins?.update(capsule.position, groundHeight);
         const movement = input.movement();
         // Project the camera view onto the ground so an upward stroke walks away from the camera at any orbit angle.

@@ -1,3 +1,9 @@
+// ============================================================================
+// ENVIRONMENT REGISTRY (src/environments/index.ts)
+// Defines a shared interface so the main game loop can treat streamed NASA
+// Mars terrain and locally generated Earth landscapes identically.
+// ============================================================================
+
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -5,6 +11,14 @@ import type { TilesRenderer } from '3d-tiles-renderer/babylonjs';
 import { createMars } from './mars';
 import { createLandscape } from './landscape';
 
+// === Section 1: The Common Environment Contract ===
+// Every playable world returns an Environment object containing:
+// - ground: meshes that downward raycasts can hit to find the walkable surface.
+// - colliderCount: active Havok static physics bodies (useful for debug/tests).
+// - tiles: optional 3D Tiles renderer instance (used only on Mars).
+// - update(): optional per-frame hook (Mars uses this to stream and sync LOD tiles).
+// - status(): human-readable HUD telemetry message.
+// - dispose(): cleans up meshes, textures and Havok colliders when switching worlds.
 export interface Environment {
     ground: Set<Mesh>;
     colliderCount: number;
@@ -14,6 +28,11 @@ export interface Environment {
     dispose(): void;
 }
 
+// === Section 2: Destination Catalogue & Coin Trail Offsets ===
+// Each entry configures one option in the Landscape menu:
+// - start: initial X/Y/Z landing coordinates in metres (Y is refined by raycasting).
+// - coinOffsets: [dx, dz] metre offsets from `start` for the three collectible coins.
+// - create(): factory function that builds the world inside the active Babylon scene.
 interface Destination {
     label: string;
     start: Vector3;

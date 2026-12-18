@@ -1,7 +1,15 @@
+// ============================================================================
+// PLAYER & TOUCH CAMERA INPUT (src/input.ts)
+// Unifies WASD/Arrow keyboard controls with mobile touch gestures while keeping
+// one-finger walking separate from two-finger camera orbit and pinch-to-zoom.
+// ============================================================================
+
 import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 const TOUCH_RUN_DELAY_MS = 1000;
 
-// Collect keyboard and pointer events. The scene reads movement() each frame and converts it into world-space motion.
+// === Section 1: Input State & Focus-Loss Safety ===
+// Tracks held keys, active touch pointers and swipe timing. The render loop reads
+// `movement()` each frame and converts it into camera-relative world motion.
 export class Input {
     keys = new Set<string>();
     x = 0;
@@ -38,6 +46,9 @@ export class Input {
         window.addEventListener('blur', clear);
         document.addEventListener('visibilitychange', () => { if (document.hidden)
             clear(); });
+        // === Section 2: Keyboard Movement & Reset Listeners ===
+        // Ignore key presses while interacting with UI elements like the Landscape dropdown,
+        // prevent arrow keys from scrolling the page, and trigger spawn reset on `R`.
         window.addEventListener('keydown', e => {
             if (/^(INPUT|TEXTAREA|BUTTON|SELECT)$/.test((e.target as HTMLElement)?.tagName))
                 return;
@@ -49,6 +60,11 @@ export class Input {
                 reset();
         });
         window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
+        // === Section 3: Touch Gestures (One-Finger Walk/Run & Two-Finger Camera) ===
+        // Mouse pointers are skipped here because left-drag mouse orbit is handled in main.ts.
+        // - 1 finger: drag at least 22 CSS pixels from initial contact to walk in that 360°
+        //   screen direction; hold for 1 second (TOUCH_RUN_DELAY_MS) to switch to running.
+        // - 2 fingers: midpoint movement orbits the camera; finger separation pinches zoom.
         // The midpoint of two fingers controls the orbit. Their separation controls the zoom.
         const pair = () => {
             const [a, b] = [...this.points.values()];
@@ -113,6 +129,9 @@ export class Input {
         canvas.addEventListener('pointercancel', end);
         canvas.addEventListener('lostpointercapture', end);
     }
+    // === Section 4: Combining Inputs for the Render Loop ===
+    // Sums touch and keyboard axes (`x` sideways, `z` forward/back) and flags whether
+    // Shift or a 1-second touch hold is active so main.ts can select walk vs. run speed.
     movement() {
         const has = (...keys: string[]) => keys.some(k => this.keys.has(k));
         // Check elapsed time each frame so holding a finger still can switch walking to running.

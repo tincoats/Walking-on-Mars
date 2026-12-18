@@ -1,4 +1,11 @@
+// ============================================================================
+// PROCEDURAL EARTH LANDSCAPES (src/environments/landscape.ts)
+// Generates three repeatable 240 m x 240 m offline environments (City, Suburbs
+// and Countryside) from mathematical height waves, 2D canvas DynamicTextures
+// and primitive Babylon meshes with static Havok physics colliders.
 // Adapted from the local landscape-mesh-generation-code project. Distances are in metres.
+// ============================================================================
+
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -17,6 +24,9 @@ type Style = 'city' | 'suburbs' | 'countryside';
 const size = 240;
 const segments = 64;
 
+// === Section 1: Seeded Randomness & Terrain Height Maths ===
+// A deterministic Linear Congruential Generator (LCG) ensures seed 42 always produces
+// the exact same building heights and tree positions on every reload and device.
 function random(seed: number) {
     return () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -24,13 +34,18 @@ function random(seed: number) {
     };
 }
 
+// Combines broad hills with finer diagonal ripples. Full height is used in the
+// countryside, while city and suburbs scale elevation down to 18% for gentle streets.
 function height(x: number, z: number, style: Style) {
     const broad = Math.sin(x * .035) * 2.4 + Math.cos(z * .027) * 1.8;
     const detail = Math.sin((x + z) * .11) * .7 + Math.cos((x - z) * .08) * .45;
     return (broad + detail) * (style === 'countryside' ? 1 : .18);
 }
 
-// Paint the roads onto the same triangles used by Havok so they follow the hills.
+// === Section 2: Procedural Terrain Mesh & Painted Road Texture ===
+// Builds a 64 x 64 grid of triangles from `height()` and paints grass, pavements,
+// side lanes and main roads onto a 1024 x 1024 2D canvas DynamicTexture. Painting
+// roads onto the terrain texture avoids Z-fighting and lets roads follow the hills.
 function createGround(scene: Scene, style: Style, surface: StandardMaterial) {
     const positions: number[] = [], indices: number[] = [], uvs: number[] = [], normals: number[] = [];
     for (let z = 0; z <= segments; z++) {
@@ -91,6 +106,9 @@ function createGround(scene: Scene, style: Style, surface: StandardMaterial) {
     return ground;
 }
 
+// === Section 3: Populating the World & Attaching Havok Colliders ===
+// Assembles the chosen Earth style under one root TransformNode, tracks every
+// material and static PhysicsAggregate, and returns a clean `dispose()` teardown.
 export function createLandscape(scene: Scene, style: Style): Environment {
     const root = new TransformNode(style, scene);
     const materials: StandardMaterial[] = [];
@@ -126,6 +144,10 @@ export function createLandscape(scene: Scene, style: Style): Environment {
         crown.position.set(x, y + 3 * scale, z);
     }
 
+    // === Section 4: Countryside vs. City & Suburbs Layout Builders ===
+    // Countryside places a flat water pond and scatters 85 trees away from the road and water.
+    // City (18 m grid) and Suburbs (24 m grid) tile a procedural window texture onto solid box
+    // buildings, adding pitched pyramid roofs and garden trees to suburban plots.
     if (style === 'countryside') {
         const pond = MeshBuilder.CreateGround('pond', { width: 48, height: 32 }, scene);
         pond.parent = root;
