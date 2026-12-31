@@ -2,6 +2,17 @@
 
 Walk the animated character from my 'Walk Around Collecting' game, across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
 
+## Live Demo & YouTube Tutorial Code (`v1.0.0`)
+
+- **Play in Browser:** [Project Notes & Version Switcher](https://ianscott.co.uk/projects/mars-walker.html) · [100% Full-Screen Play](https://ianscott.co.uk/play/mars-walker/latest/)
+- **YouTube Tutorial Snapshot ([`Mars Walker v1.0.0 – Tutorial Edition`](https://github.com/tincoats/Walking-on-Mars/releases/tag/v1.0.0)):**
+  - Browse the exact tutorial files online: [`tree/v1.0.0`](https://github.com/tincoats/Walking-on-Mars/tree/v1.0.0)
+  - Download the `.zip` archive from [Releases](https://github.com/tincoats/Walking-on-Mars/releases/tag/v1.0.0), or clone this exact tagged version locally (even if `main` moves ahead in future tutorials):
+
+```powershell
+git clone --branch v1.0.0 https://github.com/tincoats/Walking-on-Mars.git
+```
+
 ## Run
 
 Use Node.js 22.12 or newer (Node 26 is suitable). From this folder:
@@ -44,6 +55,7 @@ This is a finite scanned terrain patch, not the whole planet. Tile downloads, co
 
 ## Structure
 
+- `index.html`: full-screen 3D canvas, 2D HTML user interface overlay and module script entry.
 - `src/main.ts`: scene setup, landscape switching, character, animation and follow camera.
 - `src/environments/index.ts`: destination registry, starting points and coin offsets.
 - `src/environments/mars.ts`: streamed NASA 3D Tiles terrain and dynamic Havok mesh colliders.
