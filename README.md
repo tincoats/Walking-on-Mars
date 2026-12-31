@@ -1,11 +1,11 @@
-# Mars Walker
+# Walking on Mars
 
-Walk the animated character from my 'Walk Around Collecting' game, across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics.
+Walk the animated character from my 'Walk Around Collecting' game, across NASA's Dingo Gap Mars terrain, with Babylon.js, streamed 3D Tiles and Havok physics *(in-game HUD title: Mars Walker)*.
 
 ## Live Demo & YouTube Tutorial Code (`v1.0.0`)
 
 - **Play in Browser:** [Project Notes & Version Switcher](https://ianscott.co.uk/projects/mars-walker.html) · [100% Full-Screen Play](https://ianscott.co.uk/play/mars-walker/latest/)
-- **YouTube Tutorial Snapshot ([`Mars Walker v1.0.0 – Tutorial Edition`](https://github.com/tincoats/Walking-on-Mars/releases/tag/v1.0.0)):**
+- **YouTube Tutorial Snapshot ([`Walking on Mars v1.0.0 – Tutorial Edition`](https://github.com/tincoats/Walking-on-Mars/releases/tag/v1.0.0)):**
   - Browse the exact tutorial files online: [`tree/v1.0.0`](https://github.com/tincoats/Walking-on-Mars/tree/v1.0.0)
   - Download the `.zip` archive from [Releases](https://github.com/tincoats/Walking-on-Mars/releases/tag/v1.0.0), or clone this exact tagged version locally (even if `main` moves ahead in future tutorials):
 
