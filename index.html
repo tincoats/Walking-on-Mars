@@ -1,15 +1,68 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#201510"><title>Mars · Surface Explorer</title></head>
-<!-- 1. Full-screen 3D WebGL rendering canvas -->
-<body><canvas tabindex="-1" id="world" aria-label="Interactive Mars surface"></canvas>
-<!-- 2. Title banner and interactive Landscape switcher (Mars, City, Suburbs, Countryside) -->
-<header><span class="eyebrow">SURFACE EXPEDITION / 01</span><h1>MARS<span>WALKER</span></h1><p>Dingo Gap · Gale Crater</p></header>
-<label class="landscape-choice">Landscape <select id="landscape" disabled aria-label="Landscape"></select></label>
-<!-- 3. Live telemetry HUD: streaming/exploration status, coin counter and active gravity -->
-<aside id="telemetry"><span class="dot"></span><span id="status" role="status">Preparing expedition…</span><div id="coin-count" role="status"></div><small id="terrain-info">GRAVITY 3.71 m/s² · NASA TERRAIN</small></aside>
-<!-- 4. Collapsible controls guide, CC-BY coin attribution and landing/hunt hint prompt -->
-<section id="help"><h2>Explore the red planet</h2><p><b>WASD / arrows</b> move · <b>Shift</b> run<br><b>Mouse drag</b> orbit · <b>Wheel</b> zoom · <b>R</b> return</p><p class="touch-help"><b>One finger:</b> stroke in any direction to walk. Hold for one second to run. Lift to stop.<br><b>Two fingers:</b> drag to orbit; pinch to zoom.</p><p id="coin-credit">Coin model: <a href="https://sketchfab.com/3d-models/stylized-coin-8cd6f95c44994ed5944a42892d0ffc10">Stylized Coin by BarracudaByte</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p><p id="hint">Loading the real Martian surface before landing…</p></section>
-<!-- 5. Action buttons (spawn reset & controls toggle), attribution footer and Vite entry module -->
-<nav><button id="reset">↺ Return to landing</button><button id="instructions" aria-expanded="true" aria-controls="help">Hide controls</button></nav>
-<footer><span id="terrain-credit">NASA / JPL-Caltech terrain · </span>Character from Walk Around Collecting</footer>
-<script type="module" src="/src/main.ts"></script></body></html>
+<!--
+  3D content embedded in a web page requires the following:
+  - a canvas element, where the 3D scene is rendered: <canvas ...>
+  - code that renders the 3D scene; a script tag links to the code file:
+    <script type="module" src="/src/main.ts">
+
+  A 2D user interface sits on top of the 3D game scene. HTML is used to set up
+  the elements of the interface. The elements are styled by a style sheet
+  (CSS box model). There is a link (import) to the style sheet in src/main.ts.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover lets the 3D canvas extend behind phone notches and home bars -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#201510">
+  <title>Mars · Surface Explorer</title>
+</head>
+<body>
+  <!-- 3D scene canvas. tabindex="-1" lets main.ts return keyboard focus here
+       after the player chooses an option from the Landscape menu. -->
+  <canvas tabindex="-1" id="world" aria-label="Interactive Mars surface"></canvas>
+
+  <!-- === 2D User Interface Elements (styled over the canvas by src/style.css) === -->
+
+  <!-- Title banner; main.ts updates the <p> subtitle when switching landscapes -->
+  <header>
+    <span class="eyebrow">SURFACE EXPEDITION / 01</span>
+    <h1>MARS<span>WALKER</span></h1>
+    <p>Dingo Gap · Gale Crater</p>
+  </header>
+
+  <!-- World selector; populated by main.ts and kept disabled until physics initialises -->
+  <label class="landscape-choice">
+    Landscape
+    <select id="landscape" disabled aria-label="Landscape"></select>
+  </label>
+
+  <!-- Live status and score box; role="status" announces updates to screen readers -->
+  <aside id="telemetry">
+    <span class="dot"></span><span id="status" role="status">Preparing expedition…</span>
+    <div id="coin-count" role="status"></div>
+    <small id="terrain-info">GRAVITY 3.71 m/s² · NASA TERRAIN</small>
+  </aside>
+
+  <!-- Controls and attribution panel; style.css reveals .touch-help only on touchscreens -->
+  <section id="help">
+    <h2>Explore the red planet</h2>
+    <p><b>WASD / arrows</b> move · <b>Shift</b> run<br><b>Mouse drag</b> orbit · <b>Wheel</b> zoom · <b>R</b> return</p>
+    <p class="touch-help"><b>One finger:</b> stroke in any direction to walk. Hold for one second to run. Lift to stop.<br><b>Two fingers:</b> drag to orbit; pinch to zoom.</p>
+    <p id="coin-credit">Coin model: <a href="https://sketchfab.com/3d-models/stylized-coin-8cd6f95c44994ed5944a42892d0ffc10">Stylized Coin by BarracudaByte</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
+    <p id="hint">Loading the real Martian surface before landing…</p>
+  </section>
+
+  <!-- Bottom buttons: reset character to start and show/hide the #help panel -->
+  <nav>
+    <button id="reset">↺ Return to landing</button>
+    <button id="instructions" aria-expanded="true" aria-controls="help">Hide controls</button>
+  </nav>
+
+  <!-- Footer credits; main.ts hides #terrain-credit when exploring Earth landscapes -->
+  <footer><span id="terrain-credit">NASA / JPL-Caltech terrain · </span>Character from Walk Around Collecting</footer>
+
+  <!-- Links to the TypeScript entry module that renders the 3D scene and imports style.css -->
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

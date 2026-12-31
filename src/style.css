@@ -1,9 +1,269 @@
+/*
+ * 2D User Interface Stylesheet (imported by src/main.ts).
+ *
+ * How this stylesheet layers the 2D HTML interface over the 3D scene:
+ * 1. Stretches `html`, `body`, and `<canvas id="world">` across 100% of the viewport
+ *    with `overflow: hidden` so the 3D canvas fills the browser window without scrollbars.
+ * 2. Uses `box-sizing: border-box` (CSS box model) and `position: absolute` to float
+ *    each 2D HUD card (`header`, `.landscape-choice`, `#telemetry`, `#help`, `nav`, `footer`)
+ *    at a corner or edge above the 3D canvas.
+ * 3. Sets `pointer-events: none` on non-interactive text overlays so mouse drags and
+ *    touch strokes pass straight through to the 3D canvas underneath.
+ * 4. Uses `@media` queries to reveal touch instructions on touchscreens (`pointer: coarse`)
+ *    and rearrange panels for narrow mobile screens (`max-width: 650px`).
+ */
 
-:root{font-family:system-ui,-apple-system,sans-serif;color:#f5e8d8;background:#201510;font-synthesis:none}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}#world{display:block;width:100%;height:100%;touch-action:none;outline:none}header{position:absolute;top:max(30px,env(safe-area-inset-top));left:32px;pointer-events:none;text-shadow:0 2px 20px #0008}.eyebrow{font-size:10px;letter-spacing:3px;color:#e9b28b}h1{font-size:40px;font-weight:300;letter-spacing:7px;margin:10px 0 4px}h1 span{font-weight:750;letter-spacing:1px;font-size:13px;margin-left:12px}header p{font-size:12px;color:#e1c6b1;letter-spacing:1px}#telemetry{position:absolute;right:30px;top:36px;max-width:330px;background:#1d1514d9;border:1px solid #d4a17b44;border-radius:12px;padding:15px;font-size:12px}.dot{display:inline-block;width:7px;height:7px;background:#e9a572;border-radius:50%;margin-right:8px}small{display:block;font-size:9px;letter-spacing:1.5px;color:#c2a99a;margin-top:9px}#help{position:absolute;bottom:75px;left:30px;max-width:430px;padding:20px 24px;background:#1b1513d9;border:1px solid #d4a17b44;border-radius:14px;backdrop-filter:blur(12px);pointer-events:none}h2{font-weight:500;font-size:17px;margin:0 0 12px}#help p{font-size:12px;line-height:1.8;color:#d8c5b5;margin:8px 0}b{color:#fff0dd;font-weight:500}#hint{color:#edb087!important}.touch-help{display:none}nav{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));left:30px;display:flex;gap:8px}button{background:#211916e8;color:#f4dac3;border:1px solid #d4a17b66;border-radius:8px;padding:11px 15px;cursor:pointer;min-height:44px}button:hover{background:#493026}button:focus-visible{outline:2px solid #ffd0a4}footer{position:absolute;right:25px;bottom:25px;font-size:9px;letter-spacing:.5px;color:#d6b9a5;pointer-events:none}[hidden]{display:none!important}@media(pointer:coarse){.touch-help{display:block}}@media(max-width:650px){header{left:18px;top:20px}h1{font-size:29px}#telemetry{top:124px;left:18px;right:auto;padding:10px;max-width:calc(100% - 36px)}#help{left:18px;right:18px;bottom:90px;padding:14px 18px}nav{left:18px;bottom:max(26px,env(safe-area-inset-bottom))}footer{display:none}}
+/* #region Page Reset & Full-Screen 3D Canvas */
+:root {
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #f5e8d8;
+    background: #201510;
+    font-synthesis: none;
+}
 
-#coin-count { margin-top: 6px; color: #ffd58a; font-weight: 600; }
-#help a { color: inherit; pointer-events: auto; }
+/* Include padding and borders inside every element's declared width and height (CSS box model). */
+* {
+    box-sizing: border-box;
+}
 
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+/*
+ * `touch-action: none` stops mobile browsers from scrolling or pinch-zooming the page
+ * so src/input.ts receives raw one-finger walk and two-finger camera gestures.
+ * `outline: none` hides any focus border when main.ts programmatically focuses the canvas.
+ */
+#world {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    outline: none;
+}
+/* #endregion */
+
+/* #region Top-Left Title Banner (header) */
+/* `env(safe-area-inset-top)` keeps the title clear of phone camera notches (with viewport-fit=cover). */
+header {
+    position: absolute;
+    top: max(30px, env(safe-area-inset-top));
+    left: 32px;
+    pointer-events: none;
+    text-shadow: 0 2px 20px #0008;
+}
+
+.eyebrow {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: #e9b28b;
+}
+
+h1 {
+    font-size: 40px;
+    font-weight: 300;
+    letter-spacing: 7px;
+    margin: 10px 0 4px;
+}
+
+/* Styles the smaller "WALKER" span inside <h1>MARS<span>WALKER</span></h1>. */
+h1 span {
+    font-weight: 750;
+    letter-spacing: 1px;
+    font-size: 13px;
+    margin-left: 12px;
+}
+
+header p {
+    font-size: 12px;
+    color: #e1c6b1;
+    letter-spacing: 1px;
+}
+/* #endregion */
+
+/* #region Top-Right Telemetry & Status Box (#telemetry) */
+/* 8-digit hex colours (#RRGGBBAA) give semi-transparent dark panels and subtle borders. */
+#telemetry {
+    position: absolute;
+    right: 30px;
+    top: 36px;
+    max-width: 330px;
+    background: #1d1514d9;
+    border: 1px solid #d4a17b44;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 12px;
+}
+
+/* Small glowing indicator dot beside the #status text. */
+.dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: #e9a572;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+small {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: #c2a99a;
+    margin-top: 9px;
+}
+/* #endregion */
+
+/* #region Controls & Attribution Card (#help) */
+/*
+ * `backdrop-filter: blur(12px)` creates a frosted-glass blur over the 3D terrain behind the card.
+ * `pointer-events: none` lets camera/walk drags pass through the card body to the canvas.
+ */
+#help {
+    position: absolute;
+    bottom: 75px;
+    left: 30px;
+    max-width: 430px;
+    padding: 20px 24px;
+    background: #1b1513d9;
+    border: 1px solid #d4a17b44;
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    pointer-events: none;
+}
+
+h2 {
+    font-weight: 500;
+    font-size: 17px;
+    margin: 0 0 12px;
+}
+
+#help p {
+    font-size: 12px;
+    line-height: 1.8;
+    color: #d8c5b5;
+    margin: 8px 0;
+}
+
+b {
+    color: #fff0dd;
+    font-weight: 500;
+}
+
+#hint {
+    color: #edb087 !important;
+}
+
+/* Hidden on desktop mouse setups; revealed below via `@media (pointer: coarse)` on touchscreens. */
+.touch-help {
+    display: none;
+}
+/* #endregion */
+
+/* #region Bottom Action Buttons (nav) & Attribution Footer */
+nav {
+    position: absolute;
+    bottom: max(25px, env(safe-area-inset-bottom));
+    left: 30px;
+    display: flex;
+    gap: 8px;
+}
+
+/* `min-height: 44px` provides a comfortable minimum tap target size for fingers on mobile. */
+button {
+    background: #211916e8;
+    color: #f4dac3;
+    border: 1px solid #d4a17b66;
+    border-radius: 8px;
+    padding: 11px 15px;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+button:hover {
+    background: #493026;
+}
+
+/* `:focus-visible` shows a clear highlight ring for keyboard Tab navigation, not mouse clicks. */
+button:focus-visible {
+    outline: 2px solid #ffd0a4;
+}
+
+footer {
+    position: absolute;
+    right: 25px;
+    bottom: 25px;
+    font-size: 9px;
+    letter-spacing: .5px;
+    color: #d6b9a5;
+    pointer-events: none;
+}
+
+/* Ensures HTML's `hidden` attribute (toggled on #help and #terrain-credit) always hides elements. */
+[hidden] {
+    display: none !important;
+}
+/* #endregion */
+
+/* #region Touch & Mobile Responsive Media Queries */
+/* Automatically show touch gesture instructions when the device's primary pointer is a finger. */
+@media (pointer: coarse) {
+    .touch-help {
+        display: block;
+    }
+}
+
+/* Stack and resize HUD panels on narrow phone viewports so boxes do not overlap. */
+@media (max-width: 650px) {
+    header {
+        left: 18px;
+        top: 20px;
+    }
+    h1 {
+        font-size: 29px;
+    }
+    #telemetry {
+        top: 124px;
+        left: 18px;
+        right: auto;
+        padding: 10px;
+        max-width: calc(100% - 36px);
+    }
+    #help {
+        left: 18px;
+        right: 18px;
+        bottom: 90px;
+        padding: 14px 18px;
+    }
+    nav {
+        left: 18px;
+        bottom: max(26px, env(safe-area-inset-bottom));
+    }
+    footer {
+        display: none;
+    }
+}
+/* #endregion */
+
+/* #region Coin Counter, Clickable Help Links & Landscape Selector */
+#coin-count {
+    margin-top: 6px;
+    color: #ffd58a;
+    font-weight: 600;
+}
+
+/* Re-enable clicks on Creative Commons attribution links inside the `pointer-events: none` #help box. */
+#help a {
+    color: inherit;
+    pointer-events: auto;
+}
+
+/* Centred top bar (`left: 50%; transform: translateX(-50%)`) housing the Landscape <select> menu. */
 .landscape-choice {
     position: absolute;
     top: max(24px, env(safe-area-inset-top));
@@ -18,6 +278,7 @@
     color: #e9c6aa;
     font-size: 12px;
 }
+
 .landscape-choice select {
     min-height: 44px;
     color: #fff0dd;
@@ -26,7 +287,9 @@
     font: inherit;
     font-weight: 600;
 }
-@media(max-width:650px) {
+
+/* Move the Landscape selector to the top-right corner on narrow phone screens. */
+@media (max-width: 650px) {
     .landscape-choice {
         left: auto;
         right: 12px;
@@ -37,3 +300,4 @@
         padding: 6px 8px 0;
     }
 }
+/* #endregion */
